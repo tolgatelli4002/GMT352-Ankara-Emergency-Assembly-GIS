@@ -1,11 +1,9 @@
-# GMT352-Ankara-Emergency-Assembly-GIS
 # Urban Emergency Assembly Area & Post-Disaster Accessibility GIS (Ankara)
 
 **Course:** GMT 352 – Geographical Information Systems  
 **Institution:** Hacettepe University, Faculty of Engineering, Department of Geomatics Engineering  
-**Instructor:** Dr. Berk Anbaroğlu  
 **Student:** Tolga Telli (2220674002)  
-**Stage:** Week 1 (W1) – Problem Definition, UN SDGs, Legal/Ethical Framework & Requirements I  
+**Stage:** Week 1–3 (W1–W3) – Problem Definition, Design Diagrams & PostGIS Realisation  
 
 ---
 
@@ -13,7 +11,7 @@
 
 Rapid urbanization and high seismic exposure in metropolitan areas such as Ankara create critical challenges for post-disaster emergency response. While municipalities designate open spaces (parks, schoolyards, sports fields, and public squares) as emergency assembly areas, existing inventories frequently suffer from three major operational gaps:
 
-1. **Unvalidated Spatial Capacity:** Assembly areas are often mapped as simple point locations without verifying whether their usable polygon area ($\text{m}^2$) can accommodate the surrounding neighborhood population under minimum safety standards ($2.5\text{ m}^2/\text{person}$).
+1. **Unvalidated Spatial Capacity:** Assembly areas are often mapped as simple point locations without verifying whether their usable polygon area (m²) can accommodate the surrounding neighborhood population under minimum safety standards (2.5 m²/person).
 2. **Post-Disaster Accessibility & Network Disruptions:** Standard proximity estimates ignore physical barriers and post-earthquake road blockages caused by building debris or infrastructure damage.
 3. **Lack of Real-Time Readiness & Infrastructure Tracking:** Field inspection records regarding utility availability (potable water, electricity, sanitation) and structural safety are rarely integrated into a unified spatial database.
 
@@ -53,7 +51,7 @@ This geospatial engineering design directly contributes to **UN Sustainable Deve
 The mini-world represents the urban disaster-preparedness ecosystem of **Ankara, Türkiye**, encompassing:
 * **Administrative Neighborhoods** with population counts, vulnerability indices, and polygon boundaries.
 * **Emergency Assembly Areas** (parks, open squares, recreational grounds) modeled as polygons with computed surface areas, maximum safe capacities, current occupancy, and operational statuses.
-* **Urban Road Segments** modeled as linestrings with road hierarchy, width, and real-time blockage status (`is_blocked`).
+* **Urban Road Segments** modeled as linestrings with road hierarchy, width, slope, and real-time blockage status (`is_blocked`).
 * **Critical Support Facilities** (hospitals and fire stations) modeled as points linked to nearby assembly areas with metric distances.
 * **Field Inspectors & Inspection Reports** capturing periodic and post-disaster site audits (structural damage level, water availability, and electricity status).
 
@@ -62,7 +60,7 @@ The mini-world represents the urban disaster-preparedness ecosystem of **Ankara,
 | Stakeholder / Actor | Role | How the System Serves Them |
 | :--- | :--- | :--- |
 | **Citizens (Public Users)** | End-users seeking safe shelter during an emergency | Query the nearest operational assembly area from a given coordinate, verify available capacity (`Open` vs. `Full`), and identify unobstructed pedestrian access routes. |
-| **Field Inspectors (AFAD / Municipal Engineers)** | Authorized technical personnel conducting on-site audits | Submit timestamped inspection reports, update assembly area operational statuses (`Ready`, `Open`, `Damaged`, `Closed`), record utility readiness, and flag blocked road segments. |
+| **Field Inspectors (AFAD / Municipal Engineers)** | Authorized technical personnel conducting on-site audits | Submit timestamped inspection reports, update assembly area operational statuses (`Standby`, `Open`, `Maintenance`, `Closed`), record utility readiness, and flag blocked road segments. |
 | **Disaster Operations Managers** | Municipal and emergency response decision-makers | Run spatial aggregation queries to identify neighborhoods with capacity deficits, monitor district-level readiness, and allocate mobile support units to high-risk zones. |
 | **GIS Database Administrators** | Technical system maintainers | Manage PostGIS schema integrity, maintain GiST spatial indexes, validate geometries, and ingest updated OSM/municipal datasets. |
 
@@ -72,11 +70,11 @@ The mini-world represents the urban disaster-preparedness ecosystem of **Ankara,
 
 ### 5.1 Functional Requirements (FR)
 * **FR1 – Multi-Geometry Spatial Storage:** The system shall store polygon geometries for neighborhoods and assembly areas, linestring geometries for road segments, and point geometries for critical facilities in `EPSG:4326` (storage) and `EPSG:32636` / UTM Zone 36N (metric area and distance calculations).
-* **FR2 – Automated Capacity & Deficit Evaluation:** The system shall calculate the maximum safe capacity of each assembly area using $\text{Capacity} = \lfloor \text{Area}_{\text{m}^2} / 2.5 \rfloor$ and compute neighborhood-level capacity surplus or deficit relative to resident population.
+* **FR2 – Automated Capacity & Deficit Evaluation:** The system shall calculate the maximum safe capacity of each assembly area using `Capacity = floor(Area_sqm / 2.5)` and compute neighborhood-level capacity surplus or deficit relative to resident population.
 * **FR3 – Proximity & Service-Area Analysis:** The system shall identify residential zones falling within a `500 m` safe walking distance of active assembly areas and evaluate proximity (`<= 1,000 m`) to operational hospitals and fire stations.
 * **FR4 – Dynamic Field Inspection Updates:** Authorized field inspectors shall be able to log inspection reports (`water_ok`, `electricity_ok`, `damage_level`), automatically updating the operational status of the corresponding assembly area.
 * **FR5 – Disrupted Network Filtering:** Accessibility queries shall dynamically exclude road segments flagged as blocked (`is_blocked = TRUE`) when determining reachable assembly areas.
-* **FR6 – Ranked Shelter Retrieval:** For any query point, the system shall return the top $k$ nearest active assembly areas with available remaining capacity, ordered by metric distance.
+* **FR6 – Ranked Shelter Retrieval:** For any query point, the system shall return the top `k` nearest active assembly areas with available remaining capacity, ordered by metric distance.
 
 ### 5.2 Non-Functional Requirements (NFR)
 * **NFR1 – Spatial Query Performance:** All spatial columns shall be indexed using GiST (`CREATE INDEX ... USING GIST`), ensuring spatial joins and proximity queries execute within `500 ms` for datasets exceeding 200 records per table.
@@ -86,9 +84,49 @@ The mini-world represents the urban disaster-preparedness ecosystem of **Ankara,
 
 ---
 
-## 6. Project Roadmap & Repository Structure
+## 6. Requirements – II (Traceability Matrix)
 
-* [x] **Week 1 (8 Dec):** Active GitHub repository initialized; UN SDGs, problem definition, legal/ethical aspects, stakeholders, and Requirements – I completed.
-* [ ] **Week 2 (15 Dec):** Requirements – II refinement, Entity-Relationship (ER) diagram ($\ge 5$ entities), and 3 UML design diagrams (`diagrams/`).
-* [ ] **Week 3 (22 Dec):** PostgreSQL/PostGIS schema realization, integration of real Ankara OpenStreetMap datasets ($\ge 200$ rows/table), and spatial SQL queries (`sql/`, `data/`).
-* [ ] **Final Submission (27 Dec):** Complete technical report (max 10 pages) uploaded to Hadi.
+| Req ID | Requirement Summary | Design Artifacts (W2) | Database / SQL Implementation (W3) |
+| :--- | :--- | :--- | :--- |
+| **FR1** | Multi-geometry spatial storage (`Polygon`, `LineString`, `Point`, `EPSG:4326` / `32636`) | ER Diagram, Class Diagram | `neighborhood`, `assembly_area`, `road_segment`, `facility` |
+| **FR2** | Automated capacity (`Area / 2.5 m² per person`) & deficit evaluation | Class Diagram (`calcMaxCapacity`), Use-Case | `01_create_schema_and_seed.sql` (`EPSG:32636`), **Q1** |
+| **FR3** | `500 m` safe walking buffer & `1,000 m` critical facility proximity | ER Diagram (`AREA_FACILITY_LINK`), Use-Case | `area_facility_link` (lateral KNN), **Q2**, **Q5** |
+| **FR4** | Dynamic field inspection updates driving lifecycle transitions | State-Machine Diagram, Class Diagram | Trigger `trg_sync_area_status`, **Q6** |
+| **FR5** | Exclude blocked roads (`is_blocked = TRUE`) & flag barrier-free corridors | Use-Case (*Flag Blocked Roads*, *Barrier-Free Route*) | `road_segment` (`width_m`, `slope_deg`, `is_blocked`), **Q4** |
+| **FR6** | Return top-`k` nearest active assembly areas with remaining capacity | Use-Case (*Search Nearest Assembly Area*) | `v_public_assembly_status`, KNN `<->` operator in **Q3** |
+| **NFR1** | Spatial queries `< 500 ms` via GiST indexing | ER Diagram | `GIST` indexes on all 4 geometry columns, **Q7 (`EXPLAIN ANALYZE`)** |
+| **NFR2** | PK/FK, domain checks & valid geometries | ER Diagram | `CHECK (ST_IsValid(geom))`, `CHECK (status IN ...)` |
+| **NFR3** | KVKK compliance & read-only public access | Use-Case (Actor separation) | Anonymized `field_inspector`, view `v_public_assembly_status` |
+| **NFR4** | OGC Simple Features interoperability | Class Diagram | PostGIS 3.x + QGIS integration |
+
+---
+
+## 7. System Design Diagrams (W2)
+
+### Entity-Relationship (ER) Diagram (7 Entities)
+![ER Diagram](diagrams/ER_diagram.png)
+
+### UML Use-Case Diagram
+![Use-Case Diagram](diagrams/Use_Case_diagram.png)
+
+### UML Class Diagram
+![Class Diagram](diagrams/UML_classdiagram.png)
+
+### UML State-Machine Diagram (`AssemblyArea` Lifecycle)
+![State-Machine Diagram](diagrams/State_Machine_diagram.png)
+
+---
+
+## 8. Database Realisation & Spatial Queries (W3)
+
+* **Schema & Seeding (`sql/01_create_schema_and_seed.sql`):** 7 PostGIS tables populated with `>= 200` Ankara-georeferenced synthetic records per table (`neighborhood`: 207, `assembly_area`: 240, `road_segment`: 260, `facility`: 220 [120 hospitals, 100 fire stations], `field_inspector`: 205, `inspection_report`: 260, `area_facility_link`: 480), GiST spatial indexes, automated State-Machine trigger (`trg_sync_area_status`), and KVKK-compliant public view (`v_public_assembly_status`).
+* **Queries (`sql/02_spatial_queries.sql`):** 7 spatial SQL queries covering neighborhood capacity deficit & vulnerability priority (**Q1**), 500 m safe walking coverage (**Q2**), KNN nearest open assembly area (**Q3**), blocked-road & barrier-free corridor check (**Q4**), hospital/fire station 1 km proximity (**Q5**), latest inspection readiness dashboard (**Q6**), and GiST index plan verification (**Q7**).
+
+---
+
+## 9. Project Roadmap
+
+* [x] **Week 1 (8 Dec):** Active GitHub repo, UN SDGs, problem definition, legal/ethical aspects, Requirements – I.
+* [x] **Week 2 (15 Dec):** Requirements – II traceability matrix, ER diagram (7 entities), and 3 UML diagrams (`diagrams/`).
+* [x] **Week 3 (22 Dec):** PostgreSQL/PostGIS schema realisation (`>= 200` rows/table) and 7 spatial SQL queries (`sql/`).
+* [ ] **Final Submission (27 Dec):** Real OSM Ankara dataset integration (`data/`), Scopus literature integration, and max 10-page final report uploaded to Hadi.
